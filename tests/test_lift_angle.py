@@ -170,19 +170,25 @@ class LiftExperiment:
         if not self.dry_run:
             self._servo.angle = angle
 
-    def move(self, angle, seconds):
+    @staticmethod
+    def pulse_for_angle(angle):
+        return DOWN_PULSE_US + angle / MAX_ANGLE * (UP_PULSE_US - DOWN_PULSE_US)
+
+    def move(self, angle, seconds, *, on_angle=None):
         angle = number_in_range(angle, MIN_ANGLE, MAX_ANGLE, "Goc (do)")
         seconds = number_in_range(seconds, 0.2, 60, "Thoi gian (giay)")
         if self.angle is None:
             raise RuntimeError("Mat moc vi tri sau loi/ngat; dat lai tay va khoi dong lai.")
         start = self.angle
         steps = math.ceil(seconds / UPDATE_SECONDS)
-        pulse = DOWN_PULSE_US + angle / MAX_ANGLE * (UP_PULSE_US - DOWN_PULSE_US)
+        pulse = self.pulse_for_angle(angle)
         print(f"Yeu cau {start:g} -> {angle:g} do / {seconds:g}s, "
               f"{steps} buoc; xung dich danh nghia {pulse:.1f} us.")
         try:
             self._open()
             self._set_angle(start)
+            if on_angle is not None:
+                on_angle(0, start, 0.0)
             for step in range(1, steps + 1):
                 if not self.dry_run:
                     time.sleep(seconds / steps)
@@ -191,6 +197,8 @@ class LiftExperiment:
                 eased = progress ** 3 * (10 - 15 * progress + 6 * progress ** 2)
                 position = angle if step == steps else start + (angle - start) * eased
                 self._set_angle(position)
+                if on_angle is not None:
+                    on_angle(step, position, seconds * progress)
             if not self.dry_run:
                 time.sleep(SETTLE_SECONDS)
             if not self.hold:
