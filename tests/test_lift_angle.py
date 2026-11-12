@@ -68,7 +68,7 @@ def parse_command(line, default_seconds):
     return angle, seconds
 
 
-def find_lift_chip(root=Path("/sys/class/pwm")):
+def find_lift_chip(root=Path("/sys/class/pwm"), *, required=True):
     """Read-only device-tree discovery; never guess a PWM chip number."""
     matches = []
     for chip in root.glob("pwmchip*"):
@@ -90,6 +90,8 @@ def find_lift_chip(root=Path("/sys/class/pwm")):
         if int((chip / "npwm").read_text(encoding="ascii")) != 1:
             raise RuntimeError(f"Can pwm-gpio mot kenh: {chip}")
         matches.append(int(suffix))
+    if not matches and not required:
+        return None
     if len(matches) != 1:
         raise RuntimeError(
             f"Can dung 1 pwm-gpio BCM 18, tim thay {len(matches)}. "
