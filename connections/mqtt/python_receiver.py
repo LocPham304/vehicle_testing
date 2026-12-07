@@ -75,7 +75,11 @@ class PythonMqttReceiver(ScratchReceiver):
                 raise ValueError('Nâng thật cần hạ tay trước, mở receiver với --lift-start-lowered; '
                                  'mỗi lần mở receiver chỉ cho một lượt nâng.')
         except (ValueError, OSError) as error:
-            logger.error('UPLOAD ERROR: %s', error)
+            received = message.payload.decode('utf-8', 'replace')
+            numbered = '\n'.join(f'{row:>3}| {line!r}'
+                                 for row, line in enumerate(received.split('\n')[:40], 1))
+            logger.error('UPLOAD ERROR: %s\n--- Noi dung nhan tu %s (%d byte) ---\n%s',
+                         error, message.topic, len(message.payload), numbered)
             self._publish_status(client, 'error')
             return
         logger.info('UPLOADED | %s | chờ Chạy Code, chưa chạy xe.', self.current_program.path)
